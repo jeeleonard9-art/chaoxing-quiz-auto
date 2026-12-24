@@ -14,15 +14,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        # macos-latest is omitted: hosted macOS runners repeatedly queued
+        # 15–20 minutes without being assigned, then cancelled the workflow.
+        os: [ubuntu-latest, windows-latest]
         node: ['20', '22', '24']
-        exclude:
-          # macOS hosted runners are scarce; one LTS job is enough to keep
-          # coverage without queueing three concurrent macos-latest jobs.
-          - os: macos-latest
-            node: '20'
-          - os: macos-latest
-            node: '24'
 
     steps:
       - uses: actions/checkout@v7

@@ -35,7 +35,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **CI 矩阵**：`macos-latest` 只跑 Node 22，避免三个 macOS 任务同时排队导致整次运行被取消。
+- **CI 矩阵**：阻塞检查改为 ubuntu / windows × Node 20 / 22 / 24。
+  `macos-latest` 即使只跑一个任务，仍会排队 15 分钟后被取消，因此先移出阻塞矩阵。
 - **GitHub Actions**：`actions/checkout` / `actions/setup-node` 升级到 v7（Node 24 运行时），
   并关闭 setup-node 的自动 npm 缓存（仓库不提交 lockfile）。
 
