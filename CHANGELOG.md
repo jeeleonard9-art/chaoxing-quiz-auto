@@ -33,6 +33,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CDP 连不上时给出「先接管 / 带上 --port」的可读错误。
 - 单元测试覆盖参数解析、校验规则、URL 匹配和 CLI 失败路径。
 
+### Changed
+
+- **CI 矩阵**：`macos-latest` 只跑 Node 22，避免三个 macOS 任务同时排队导致整次运行被取消。
+- **GitHub Actions**：`actions/checkout` / `actions/setup-node` 升级到 v7（Node 24 运行时），
+  并关闭 setup-node 的自动 npm 缓存（仓库不提交 lockfile）。
+
 ## [1.2.0] — 2026-11-14
 
 把「一次具体作业的调试记录」与「通用 Agent Skill 工作流」彻底分开：

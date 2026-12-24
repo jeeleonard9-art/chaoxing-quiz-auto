@@ -138,7 +138,7 @@ Agent 在标准工作流里的 5 步闭环：
 
 ### 平台要求
 
-- Node.js 20+（playwright-core 1.6x 要求 20 以上；CI 覆盖 20 / 22 / 24 × ubuntu / macos / windows）
+- Node.js 20+（playwright-core 1.6x 要求 20 以上；CI 覆盖 ubuntu / windows 的 20 / 22 / 24，以及 macos 的 22）
 - 唯一一个依赖：`playwright-core`（只做 CDP 连接，不下载浏览器内核）
 - 需要本机已安装 Edge 或 Chrome，且**已经登录**学习通
 
@@ -301,7 +301,8 @@ chaoxing-quiz-auto/
 
 ## CI 到底验证了什么
 
-`CI` 工作流在 **ubuntu / macos / windows × Node 20 / 22 / 24** 九种组合上跑：
+`CI` 工作流在 **ubuntu / windows × Node 20 / 22 / 24**，以及 **macos × Node 22** 上跑
+（macOS runner 资源更紧，只保留一个 LTS 组合，避免三个 macOS 任务同时排队超时）：
 
 | 验证项 | 说明 |
 |---|---|
