@@ -11,7 +11,7 @@ Chromium 136+（Edge 157 实测）禁止在**默认用户数据目录**上启用
 解决思路：创建一个指向真实 profile 的**目录联接（junction）**，把它作为 `--user-data-dir`。
 路径字符串与默认值不同即可通过校验，而文件读写仍落在真实 profile 上，Cookie / 登录态完整保留。
 
-Windows（`scripts/takeover_browser.ps1` 已实现）：
+Windows（`scripts/takeover_browser.js` 已实现，也可用下面的手工步骤对照）：
 
 ```powershell
 New-Item -ItemType Junction -Path "$env:TEMP\wb-edge-ud" -Target "$env:LOCALAPPDATA\Microsoft\Edge\User Data"
@@ -26,7 +26,7 @@ Start-Process msedge -ArgumentList @(
 - 必须先关闭浏览器实例，否则 profile 锁冲突，新实例会把参数转交给旧进程直接退出。
 - `--restore-last-session` 恢复原有标签页，登录态与作业页面自动回来。
 - 联接只改变路径字符串；删除联接请用 `Remove-Item <link>`，不要对其递归操作。
-- macOS / Linux：直接用真实 profile 路径即可（无默认目录限制），或用 `--user-data-dir=/tmp/xxx` 复制一份 profile。
+- macOS / Linux：脚本同样走「临时目录符号链接 → 真实 profile」，不要手动把 `--remote-debugging-port` 直接打在默认用户数据目录上。
 
 连接：
 

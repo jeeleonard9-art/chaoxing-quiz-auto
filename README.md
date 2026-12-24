@@ -138,7 +138,7 @@ Agent 在标准工作流里的 5 步闭环：
 
 ### 平台要求
 
-- Node.js 20+（playwright-core 1.6x 要求 20 以上；CI 覆盖 20 / 22 / 24 × ubuntu / macos / windows）
+- Node.js 20+（playwright-core 1.6x 要求 20 以上；CI 覆盖 ubuntu / windows 的 20 / 22 / 24）
 - 唯一一个依赖：`playwright-core`（只做 CDP 连接，不下载浏览器内核）
 - 需要本机已安装 Edge 或 Chrome，且**已经登录**学习通
 
@@ -201,17 +201,22 @@ npm install
 | `node scripts/answer_work.js --answers answers.json` | 逐题鼠标作答 + 全量复核（不提交） |
 | `node scripts/submit_work.js` | 完整性自检 → **暂时保存** → 点提交 → 处理确认弹窗（任务终点） |
 | `node scripts/run_all.js --answers answers.json [--submit]` | 一键：抽取 → 作答 → （提交） |
+| `node scripts/<脚本>.js --help` | 查看该脚本的参数与示例 |
 
 常用参数：
 
 | 参数 | 作用 |
 |---|---|
-| `--url <作业链接>` | 作业页没打开时用它打开 |
+| `--url <作业链接>` | 作业页没打开，或当前打开的是另一份作业时，用它打开目标页 |
 | `--answers <文件>` | 答案表路径，默认 `answers.json` |
 | `--gap <毫秒>` | 每题之间的间隔，默认 700（人机节奏，别调太小） |
 | `--keep` | 不清空表单，直接在现有状态上作答 |
 | `--browser edge\|chrome` | 指定浏览器，默认自动探测 |
-| `--port <端口>` | CDP 端口，默认 9222 |
+| `--exe <路径>` | 直接指定浏览器可执行文件 |
+| `--port <端口>` | CDP 端口，默认 9222。接管时若改了端口，后续抽取/作答/提交都要带同一个 `--port` |
+| `--out <文件>` | 抽题 JSON 输出路径，默认 `questions.json` |
+| `--no-save` | 提交前跳过「暂时保存」 |
+| `--keep-open` | 接管时不关闭当前浏览器（仅当调试端口已经可用） |
 | `--dry-run` | 只探测浏览器与配置目录，不关闭也不接管（先确认再动手） |
 
 ### 典型流程
@@ -296,12 +301,13 @@ chaoxing-quiz-auto/
 
 ## CI 到底验证了什么
 
-`CI` 工作流在 **ubuntu / macos / windows × Node 20 / 22 / 24** 九种组合上跑：
+`CI` 工作流在 **ubuntu / windows × Node 20 / 22 / 24** 六种组合上跑。
+macOS 托管 runner 目前会长时间排队后被取消，因此不纳入阻塞矩阵；脚本本身仍支持 macOS：
 
 | 验证项 | 说明 |
 |---|---|
 | 脚本语法 | 所有 `scripts/*.js`、`tests/*.js` 过 `node --check` |
-| 单元测试 | 答案分配、答案表校验、参数解析 共 7 个用例 |
+| 单元测试 | 答案分配、答案表校验、参数解析、CDP/URL 辅助函数、CLI `--help` 与失败路径 |
 | DOM 测试 | 用**纯合成夹具**（5 道占位题：单选/多选/判断/填空/简答）跑 `extractQuestions`：题量、题型分布、选项字母、编辑器与 iframe 序号一一校验（无浏览器时自动跳过） |
 | SKILL.md 规范 | frontmatter 必须含 `name` 与 `description` |
 

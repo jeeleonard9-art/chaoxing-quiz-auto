@@ -160,7 +160,7 @@ macOS/Linux but **not validated on a real machine**. Issues welcome.
 
 ### Requirements
 
-- Node.js 20+ (playwright-core 1.6x requires 20+; CI covers 20 / 22 / 24 on ubuntu / macos / windows)
+- Node.js 20+ (playwright-core 1.6x requires 20+; CI covers 20 / 22 / 24 on ubuntu / windows)
 - Exactly one dependency: `playwright-core` (CDP client only — no browser download)
 - Edge or Chrome installed locally, **already logged in** to Chaoxing
 
@@ -228,17 +228,22 @@ logged in to Chaoxing**, and **the assignment URL at hand**.
 | `node scripts/answer_work.js --answers answers.json` | answer question by question with the mouse, then cross-check (no submit) |
 | `node scripts/submit_work.js` | integrity pre-check → **暂时保存 (save draft)** → click 提交 → handle the confirmation dialog (end of task) |
 | `node scripts/run_all.js --answers answers.json [--submit]` | one shot: extract → answer → (submit) |
+| `node scripts/<script>.js --help` | show that script's flags and examples |
 
 Common flags:
 
 | Flag | Meaning |
 |---|---|
-| `--url <link>` | open the assignment page if it is not open yet |
+| `--url <link>` | open the target assignment if it is not open, or if a different assignment is currently open |
 | `--answers <file>` | answer sheet path, default `answers.json` |
 | `--gap <ms>` | delay between questions, default 700 (human pacing — don't shrink it) |
 | `--keep` | do not clear the form; answer on top of the current state |
 | `--browser edge\|chrome` | pick the browser, default auto-detect |
-| `--port <port>` | CDP port, default 9222 |
+| `--exe <path>` | point at a browser executable directly |
+| `--port <port>` | CDP port, default 9222. If takeover used a non-default port, pass the same `--port` to later commands |
+| `--out <file>` | extract JSON path, default `questions.json` |
+| `--no-save` | skip 暂时保存 (save draft) before submit |
+| `--keep-open` | do not close the current browser during takeover (only useful if the debug port is already up) |
 | `--dry-run` | only detect the browser and profile dir — close nothing, take over nothing |
 
 ### Typical run
@@ -331,12 +336,13 @@ chaoxing-quiz-auto/
 
 ## What CI actually proves
 
-The `CI` workflow runs on **ubuntu / macos / windows × Node 20 / 22 / 24**:
+The `CI` workflow runs on **ubuntu / windows × Node 20 / 22 / 24**.
+macOS hosted runners currently queue for a long time and then get cancelled, so they are left out of the blocking matrix; the scripts themselves still support macOS:
 
 | Check | What it covers |
 |---|---|
 | Syntax | `node --check` on every `scripts/*.js` and `tests/*.js` |
-| Unit tests | 7 cases: slot distribution, answer-sheet validation, arg parsing |
+| Unit tests | slot distribution, answer-sheet validation, arg parsing, CDP/URL helpers, CLI `--help` and failure paths |
 | DOM test | runs `extractQuestions` against a **purely synthetic fixture** (5 placeholder questions: single-choice / multiple-choice / true-false / fill-in / short-answer): counts, type distribution, option letters, editor-to-iframe mapping (auto-skips when no browser is installed) |
 | Skill spec | `SKILL.md` frontmatter must contain `name` and `description` |
 

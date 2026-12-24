@@ -4,6 +4,38 @@
 
 const CDP_URL = process.env.CDP_URL || process.env.CHAOXING_CDP_URL || 'http://127.0.0.1:9222';
 
+/** 由 --port 或环境变量得到 CDP 地址。--port 优先于环境变量。 */
+function resolveCdpUrl(args = {}, envUrl = CDP_URL) {
+  if (args && Object.prototype.hasOwnProperty.call(args, 'port') && args.port !== true && args.port !== '') {
+    const { parsePort } = require('./answers_util');
+    return `http://127.0.0.1:${parsePort(args.port)}`;
+  }
+  if (args && args.port === true) {
+    throw new Error('--port 需要一个值。例如: --port 9222');
+  }
+  return envUrl;
+}
+
+/** CSS 属性选择器转义，避免 qid / 选项字母里的特殊字符打断选择器 */
+function cssEscape(value) {
+  return String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+}
+
+/** 用 workId + answerId 识别同一份作业页，忽略其余查询参数顺序 */
+function workUrlKey(url) {
+  try {
+    const u = new URL(url);
+    return [
+      u.origin,
+      u.pathname,
+      u.searchParams.get('workId') || '',
+      u.searchParams.get('answerId') || ''
+    ].join('|');
+  } catch (e) {
+    return String(url || '');
+  }
+}
+
 function requirePlaywright() {
   // playwright-core 1.6x 在 Node < 20 上是 process.exit(1) 直接退出（try/catch 拦不住），
   // 所以先看版本再 require，给出可读的提示。
@@ -28,10 +60,35 @@ function requirePlaywright() {
 /** 连接已开启远程调试端口的浏览器 */
 async function connect(cdpUrl = CDP_URL) {
   const { chromium } = requirePlaywright();
-  const browser = await chromium.connectOverCDP(cdpUrl);
-  const ctx = browser.contexts()[0];
-  if (!ctx) throw new Error('浏览器没有可用上下文');
-  return { browser, ctx, chromium };
+  let lastErr;
+  for (let i = 0; i < 5; i++) {
+    try {
+      const browser = await chromium.connectOverCDP(cdpUrl);
+      const ctx = browser.contexts()[0];
+      if (!ctx) {
+        await disconnect(browser);
+        throw new Error('浏览器没有可用上下文');
+      }
+      return { browser, ctx, chromium };
+    } catch (e) {
+      lastErr = e;
+      if (e && e.message === '浏览器没有可用上下文') throw e;
+      if (i < 4) await sleep(400);
+    }
+  }
+  const detail = lastErr && lastErr.message ? String(lastErr.message).split('\n')[0] : String(lastErr);
+  throw new Error(
+    `无法连接浏览器调试端口 ${cdpUrl}。\n` +
+    '请先运行: node scripts/takeover_browser.js\n' +
+    '若接管时用了非默认端口，后续命令也要加 --port <端口>，或设置环境变量 CDP_URL。\n' +
+    `原始错误: ${detail}`
+  );
+}
+
+/** 断开 CDP 连接。connectOverCDP 下 close() 只断开本进程，不会关掉用户的浏览器。 */
+async function disconnect(browser) {
+  if (!browser) return;
+  try { await browser.close(); } catch (e) { /* 已断开 */ }
 }
 
 /** 在已打开的标签页中查找超星作业页 */
@@ -44,19 +101,44 @@ async function findPage(ctx, patterns = ['/work/dowork']) {
   return null;
 }
 
+/** 等待作业页题目节点出现，避免异步渲染导致抽到 0 题 */
+async function waitForQuestions(page, timeout = 20000) {
+  try {
+    await page.waitForSelector('h3.mark_name', { state: 'attached', timeout });
+  } catch (e) {
+    throw new Error(
+      '作业页未出现题目。请确认链接有效、账号已登录，且当前不是「作答状态异常」页。'
+    );
+  }
+}
+
 /**
  * 打开（或复用）作业页。
  * @param ctx  browser context
  * @param url  超星作业 URL；为空则只找已打开的页面
+ *
+ * 传入 --url 时优先复用同一 workId/answerId 的标签页；
+ * 若当前打开的是另一份作业，则导航到目标链接，避免答错卷。
  */
 async function openWorkPage(ctx, url) {
+  if (url) {
+    const want = workUrlKey(url);
+    const pages = ctx.pages();
+    const matched = pages.find(p => workUrlKey(p.url()) === want);
+    if (matched) {
+      await waitForQuestions(matched);
+      return matched;
+    }
+    const existing = await findPage(ctx, ['/work/dowork']);
+    const page = existing || await ctx.newPage();
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await waitForQuestions(page);
+    return page;
+  }
   const existing = await findPage(ctx, ['/work/dowork']);
-  if (existing) return existing;
-  if (!url) throw new Error('未找到已打开的超星作业页，请用 --url 传入作业链接');
-  const page = await ctx.newPage();
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(3000);
-  return page;
+  if (!existing) throw new Error('未找到已打开的超星作业页，请用 --url 传入作业链接');
+  await waitForQuestions(existing);
+  return existing;
 }
 
 /** 题号 -> qid 映射 */
@@ -300,7 +382,9 @@ async function extractQuestions(page) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 module.exports = {
-  CDP_URL, connect, findPage, openWorkPage, qidMap, questionType, questionMode,
+  CDP_URL, resolveCdpUrl, cssEscape, workUrlKey,
+  connect, disconnect, findPage, waitForQuestions, openWorkPage,
+  qidMap, questionType, questionMode,
   slotCount, editorSpec, readChoice, readEditor, resetForm, syncAll,
   mouseClick, typeIntoEditor, sleep, extractQuestions
 };

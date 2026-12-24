@@ -7,6 +7,7 @@ package-lock.json.bak
 questions.json
 questions.txt
 answers.json
+submit_blocked.png
 *.log
 
 # 编辑器 / 系统
