@@ -4,6 +4,35 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.1] — 2026-12-24
+
+维护性修复：把健康检查里确认的 CLI / 校验 / 提交护栏问题补齐，不改变 5 步闭环。
+
+### Fixed
+
+- **`--port` 只对接管脚本生效**：抽取、作答、提交、一键流程现在都接受 `--port`，
+  避免接管到非默认端口后后续命令仍连 9222。
+- **`--url` 在已打开另一份作业时被忽略**：现在按 `workId` + `answerId` 匹配；
+  对不上就导航到目标链接，避免答错卷。
+- **答案表校验过松**：判断题接受 `TRUE`/`FALSE` 并规范成小写；选项字母规范成大写；
+  拒绝多选重复字母（切换式点击会取消勾选）；拒绝同一题号同时出现在 `choice` 与 `fill`。
+- **`--answers` 等参数缺值** 会被解析成布尔 `true`，随后报「答案表不存在: true」。
+  现在立刻提示缺值。同时支持 `--key=value`。
+- **提交护栏缺口**：`/work/validate` 返回 status=2（验证码）时停下；
+  题型无法识别或找不到编辑器时拒绝提交；提交后若既没到成功页也没有提交请求，以退出码 5 结束。
+- **填空题空位数为 0** 时旧逻辑会静默当成成功，现在记为失败。
+- **Linux 用 Chromium 时关不掉浏览器**：按实际可执行文件名结束进程。
+- **临时链接清理**：若临时路径已存在且不是符号链接，拒绝递归删除，避免误伤真实目录。
+- 文档仍写着不存在的 `scripts/takeover_browser.ps1`，已改正。
+
+### Added
+
+- 各脚本 `--help`（含示例）。
+- `takeover_browser.js --exe`，与报错文案一致。
+- 作业页等待题目节点出现；抽到 0 题时失败。
+- CDP 连不上时给出「先接管 / 带上 --port」的可读错误。
+- 单元测试覆盖参数解析、校验规则、URL 匹配和 CLI 失败路径。
+
 ## [1.2.0] — 2026-11-14
 
 把「一次具体作业的调试记录」与「通用 Agent Skill 工作流」彻底分开：

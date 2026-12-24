@@ -45,6 +45,9 @@ node scripts/takeover_browser.js --browser chrome --port 9222
 node scripts/takeover_browser.js --dry-run   # 只探测不接管，先确认再动手
 ```
 
+若接管时用了非默认 `--port`，后面的抽取 / 作答 / 提交命令都要带同一个 `--port`。
+各脚本都支持 `--help`。
+
 脚本会：关闭浏览器 → 在系统临时目录建一个指向真实 profile 的符号链接（Windows 用 junction）
 → 以 `--remote-debugging-port=9222` 重启 → 校验 CDP 可用。
 这样既绕开了 Chromium 136+ "默认用户数据目录禁用远程调试" 的限制，又完整保留登录态。
